@@ -1,0 +1,16 @@
+package com.example.obsi;
+
+import java.math.BigDecimal;
+import java.util.Comparator;
+import java.util.List;
+
+public record Book(String exchange, List<Level> bids, List<Level> asks) {
+
+    public BigDecimal bestBid() {
+        return bids.stream().map(Level::price).max(Comparator.naturalOrder()).orElseThrow();
+    }
+
+    public BigDecimal bestAsk() {
+        return asks.stream().map(Level::price).min(Comparator.naturalOrder()).orElseThrow();
+    }
+}
