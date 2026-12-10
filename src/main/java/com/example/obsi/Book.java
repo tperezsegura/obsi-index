@@ -13,4 +13,8 @@ public record Book(String exchange, List<Level> bids, List<Level> asks) {
     public BigDecimal bestAsk() {
         return asks.stream().map(Level::price).min(Comparator.naturalOrder()).orElseThrow();
     }
+
+    public BigDecimal mid() {
+        return bestBid().add(bestAsk()).divide(BigDecimal.TWO);
+    }
 }
