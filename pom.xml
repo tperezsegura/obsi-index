@@ -16,6 +16,7 @@
         <main.class>com.example.obsi.Main</main.class>
 
         <junit.version>5.13.4</junit.version>
+        <jackson.version>3.3.0</jackson.version>
 
         <compiler.plugin.version>3.14.0</compiler.plugin.version>
         <surefire.plugin.version>3.5.3</surefire.plugin.version>
@@ -35,6 +36,11 @@
     </dependencyManagement>
 
     <dependencies>
+        <dependency>
+            <groupId>tools.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+            <version>${jackson.version}</version>
+        </dependency>
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
