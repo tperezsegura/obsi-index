@@ -1,5 +1,7 @@
 package com.example.obsi;
 
+import java.util.Optional;
+
 import tools.jackson.databind.JsonNode;
 
 final class BookScreen {
@@ -10,7 +12,11 @@ final class BookScreen {
     record Accepted(Book book) implements Result {
     }
 
-    record Excluded(String label) implements Result {
+    record Excluded(int index, Optional<String> exchange) implements Result {
+
+        String label() {
+            return exchange.orElse("books[" + index + "]");
+        }
     }
 
     private BookScreen() {
@@ -18,30 +24,34 @@ final class BookScreen {
 
     static Result screen(JsonNode book, int index) {
         if (!book.isObject()) {
-            return new Excluded(indexLabel(index));
+            return unnamed(index);
         }
         var name = book.get("exchange");
         if (name == null || !name.isString()) {
-            return new Excluded(indexLabel(index));
+            return unnamed(index);
         }
         var exchange = name.stringValue().strip();
         if (exchange.isEmpty()) {
-            return new Excluded(indexLabel(index));
+            return unnamed(index);
         }
         var bids = book.get("bids");
         var asks = book.get("asks");
         if (bids == null || !bids.isArray() || asks == null || !asks.isArray()) {
-            return new Excluded(exchange);
+            return named(index, exchange);
         }
         var screened = new Book(exchange, EntryScreen.screenSide(bids), EntryScreen.screenSide(asks));
         if (screened.bids().isEmpty() || screened.asks().isEmpty()
                 || screened.bestBid().compareTo(screened.bestAsk()) >= 0) {
-            return new Excluded(exchange);
+            return named(index, exchange);
         }
         return new Accepted(screened);
     }
 
-    private static String indexLabel(int index) {
-        return "books[" + index + "]";
+    private static Excluded unnamed(int index) {
+        return new Excluded(index, Optional.empty());
+    }
+
+    private static Excluded named(int index, String exchange) {
+        return new Excluded(index, Optional.of(exchange));
     }
 }
