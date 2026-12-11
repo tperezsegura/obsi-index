@@ -1,12 +1,12 @@
 package com.example.obsi.calculation;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
-import java.util.TreeMap;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 import tools.jackson.databind.JsonNode;
 
@@ -15,51 +15,97 @@ final class ObsiCalculation {
     record CalculationResult(BigDecimal value, BigDecimal utilizedDepth, List<String> excludedExchanges) {
     }
 
+    private record Constituents(List<Book> kept, List<String> excludedExchanges) {
+
+        Constituents {
+            kept = List.copyOf(kept);
+            excludedExchanges = List.copyOf(excludedExchanges);
+        }
+    }
+
     private ObsiCalculation() {
     }
 
     static CalculationResult calculate(JsonNode books, DeviationScreen deviationScreen) {
+        var screened = screenBooks(books);
+        requireUniqueNames(screened);
+        var constituents = applyDeviationScreen(screened, deviationScreen);
+        return computeIndex(constituents);
+    }
+
+    private static List<BookScreen.Result> screenBooks(JsonNode books) {
         if (books == null || !books.isArray()) {
             throw new IllegalArgumentException("books must be a JSON array");
         }
-        var accepted = new ArrayList<Book>();
-        var indexByName = new HashMap<String, Integer>();
-        var exclusionsByIndex = new TreeMap<Integer, String>();
-        var names = new HashSet<String>();
-        for (int i = 0; i < books.size(); i++) {
-            switch (BookScreen.screen(books.get(i), i)) {
-                case BookScreen.Accepted(var book) -> {
-                    requireUnique(names, book.exchange());
-                    accepted.add(book);
-                    indexByName.put(book.exchange(), i);
-                }
-                case BookScreen.Excluded excluded -> {
-                    excluded.exchange().ifPresent(name -> requireUnique(names, name));
-                    exclusionsByIndex.put(excluded.index(), excluded.label());
-                }
-            }
-        }
-
-        if (accepted.isEmpty()) {
-            throw new CalculationException(FailureReason.NO_BOOK_SURVIVES);
-        }
-        var deviation = deviationScreen.apply(List.copyOf(accepted));
-        for (var book : deviation.excluded()) {
-            exclusionsByIndex.put(indexByName.get(book.exchange()), book.exchange());
-        }
-        if (deviation.kept().isEmpty()) {
-            throw new CalculationException(FailureReason.NO_BOOK_SURVIVES);
-        }
-
-        var curves = new PriceVolumeCurves(Uncrossing.uncross(Consolidation.consolidate(deviation.kept())));
-        var utilizedDepth = UtilizedDepth.of(curves);
-        var index = IndexValue.compute(curves, utilizedDepth);
-        return new CalculationResult(index.published(), utilizedDepth, List.copyOf(exclusionsByIndex.values()));
+        return IntStream.range(0, books.size())
+                .mapToObj(index -> BookScreen.screen(books.get(index), index))
+                .toList();
     }
 
-    private static void requireUnique(Set<String> names, String name) {
-        if (!names.add(name)) {
-            throw new CalculationException(FailureReason.DUPLICATE_EXCHANGE, name);
+    private static void requireUniqueNames(List<BookScreen.Result> screened) {
+        var names = new HashSet<String>();
+        for (var result : screened) {
+            var name = exchangeName(result);
+            if (name.isPresent() && !names.add(name.get())) {
+                throw new CalculationException(FailureReason.DUPLICATE_EXCHANGE, name.get());
+            }
         }
+    }
+
+    private static Optional<String> exchangeName(BookScreen.Result result) {
+        return switch (result) {
+            case BookScreen.Accepted(var book) -> Optional.of(book.exchange());
+            case BookScreen.Excluded excluded -> excluded.exchange();
+        };
+    }
+
+    private static Constituents applyDeviationScreen(
+            List<BookScreen.Result> screened, DeviationScreen deviationScreen) {
+        var accepted = requireSurvivors(acceptedBooks(screened));
+        var deviation = deviationScreen.apply(accepted);
+        var kept = requireSurvivors(deviation.kept());
+        return new Constituents(kept, excludedExchanges(screened, deviation.excluded()));
+    }
+
+    private static List<Book> requireSurvivors(List<Book> books) {
+        if (books.isEmpty()) {
+            throw new CalculationException(FailureReason.NO_BOOK_SURVIVES);
+        }
+        return books;
+    }
+
+    private static List<Book> acceptedBooks(List<BookScreen.Result> screened) {
+        return screened.stream()
+                .flatMap(result -> acceptedBook(result).stream())
+                .toList();
+    }
+
+    private static Optional<Book> acceptedBook(BookScreen.Result result) {
+        return switch (result) {
+            case BookScreen.Accepted(var book) -> Optional.of(book);
+            case BookScreen.Excluded _ -> Optional.empty();
+        };
+    }
+
+    private static List<String> excludedExchanges(List<BookScreen.Result> screened, List<Book> pedExcluded) {
+        var pedExcludedNames = pedExcluded.stream().map(Book::exchange).collect(Collectors.toUnmodifiableSet());
+        return screened.stream()
+                .flatMap(result -> exclusionLabel(result, pedExcludedNames).stream())
+                .toList();
+    }
+
+    private static Optional<String> exclusionLabel(BookScreen.Result result, Set<String> pedExcludedNames) {
+        return switch (result) {
+            case BookScreen.Excluded structural -> Optional.of(structural.label());
+            case BookScreen.Accepted(var book) -> Optional.of(book.exchange()).filter(pedExcludedNames::contains);
+        };
+    }
+
+    private static CalculationResult computeIndex(Constituents constituents) {
+        var book = Uncrossing.uncross(Consolidation.consolidate(constituents.kept()));
+        var curves = new PriceVolumeCurves(book);
+        var utilizedDepth = UtilizedDepth.of(curves);
+        var index = IndexValue.compute(curves, utilizedDepth);
+        return new CalculationResult(index.published(), utilizedDepth, constituents.excludedExchanges());
     }
 }

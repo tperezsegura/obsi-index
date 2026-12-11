@@ -29,28 +29,48 @@ final class BookScreen {
     }
 
     static Result screen(JsonNode book, int index) {
-        if (!book.isObject()) {
+        var exchangeName = exchangeName(book);
+        if (exchangeName.isEmpty()) {
             return unnamed(index);
         }
-        var name = book.get(EXCHANGE_FIELD);
-        if (name == null || !name.isString()) {
-            return unnamed(index);
-        }
-        var exchange = name.stringValue().strip();
-        if (exchange.isEmpty()) {
-            return unnamed(index);
-        }
-        var bids = book.get(BIDS_FIELD);
-        var asks = book.get(ASKS_FIELD);
-        if (bids == null || !bids.isArray() || asks == null || !asks.isArray()) {
+        var exchange = exchangeName.get();
+        if (!hasSideArrays(book)) {
             return named(index, exchange);
         }
-        var screened = new Book(exchange, EntryScreen.screenSide(bids), EntryScreen.screenSide(asks));
-        if (screened.bids().isEmpty() || screened.asks().isEmpty()
-                || screened.bestBid().compareTo(screened.bestAsk()) >= 0) {
+        var screened = screenSides(book, exchange);
+        if (hasEmptySide(screened) || isCrossedOrLocked(screened)) {
             return named(index, exchange);
         }
         return new Accepted(screened);
+    }
+
+    private static Optional<String> exchangeName(JsonNode book) {
+        if (!book.isObject()) {
+            return Optional.empty();
+        }
+        var name = book.path(EXCHANGE_FIELD);
+        if (!name.isString()) {
+            return Optional.empty();
+        }
+        return Optional.of(name.stringValue().strip()).filter(stripped -> !stripped.isEmpty());
+    }
+
+    private static boolean hasSideArrays(JsonNode book) {
+        return book.path(BIDS_FIELD).isArray() && book.path(ASKS_FIELD).isArray();
+    }
+
+    private static Book screenSides(JsonNode book, String exchange) {
+        return new Book(exchange,
+                EntryScreen.screenSide(book.path(BIDS_FIELD)),
+                EntryScreen.screenSide(book.path(ASKS_FIELD)));
+    }
+
+    private static boolean hasEmptySide(Book book) {
+        return book.bids().isEmpty() || book.asks().isEmpty();
+    }
+
+    private static boolean isCrossedOrLocked(Book book) {
+        return book.bestBid().compareTo(book.bestAsk()) >= 0;
     }
 
     private static Excluded unnamed(int index) {

@@ -1,6 +1,5 @@
 package com.example.obsi.calculation;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import tools.jackson.databind.JsonNode;
@@ -14,14 +13,19 @@ final class EntryScreen {
         if (!side.isArray()) {
             throw new IllegalArgumentException("side must be a JSON array");
         }
-        var levels = new ArrayList<Level>();
-        for (JsonNode entry : side) {
-            if (entry.isArray() && entry.size() == 2
-                    && isPositiveNumber(entry.get(0)) && isPositiveNumber(entry.get(1))) {
-                levels.add(new Level(entry.get(0).decimalValue(), entry.get(1).decimalValue()));
-            }
-        }
-        return List.copyOf(levels);
+        return side.valueStream()
+                .filter(EntryScreen::isValidEntry)
+                .map(EntryScreen::toLevel)
+                .toList();
+    }
+
+    private static boolean isValidEntry(JsonNode entry) {
+        return entry.isArray() && entry.size() == 2
+                && isPositiveNumber(entry.get(0)) && isPositiveNumber(entry.get(1));
+    }
+
+    private static Level toLevel(JsonNode entry) {
+        return new Level(entry.get(0).decimalValue(), entry.get(1).decimalValue());
     }
 
     private static boolean isPositiveNumber(JsonNode node) {
