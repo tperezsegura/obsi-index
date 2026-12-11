@@ -14,6 +14,10 @@ import tools.jackson.databind.JsonNode;
 final class ObsiCalculation {
 
     record CalculationResult(BigDecimal value, BigDecimal utilizedDepth, List<String> excludedExchanges) {
+
+        CalculationResult {
+            excludedExchanges = List.copyOf(excludedExchanges);
+        }
     }
 
     private record Constituents(List<Book> kept, List<String> excludedExchanges) {
@@ -56,7 +60,8 @@ final class ObsiCalculation {
     private static Optional<String> exchangeName(BookScreen.Result result) {
         return switch (result) {
             case BookScreen.Accepted(var book) -> Optional.of(book.exchange());
-            case BookScreen.Excluded excluded -> excluded.exchange();
+            case BookScreen.NamedExclusion(var exchange) -> Optional.of(exchange);
+            case BookScreen.UnnamedExclusion _ -> Optional.empty();
         };
     }
 

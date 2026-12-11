@@ -18,10 +18,24 @@ final class BookScreen {
     record Accepted(Book book) implements Result {
     }
 
-    record Excluded(int index, Optional<String> exchange) implements Result {
+    sealed interface Excluded extends Result permits NamedExclusion, UnnamedExclusion {
 
-        String label() {
-            return exchange.orElse(String.format(Locale.ROOT, INDEX_LABEL_FORMAT, index));
+        String label();
+    }
+
+    record NamedExclusion(String exchange) implements Excluded {
+
+        @Override
+        public String label() {
+            return exchange;
+        }
+    }
+
+    record UnnamedExclusion(int index) implements Excluded {
+
+        @Override
+        public String label() {
+            return String.format(Locale.ROOT, INDEX_LABEL_FORMAT, index);
         }
     }
 
@@ -31,15 +45,15 @@ final class BookScreen {
     static Result screen(JsonNode book, int index) {
         var exchangeName = exchangeName(book);
         if (exchangeName.isEmpty()) {
-            return unnamed(index);
+            return new UnnamedExclusion(index);
         }
         var exchange = exchangeName.get();
         if (!hasSideArrays(book)) {
-            return named(index, exchange);
+            return new NamedExclusion(exchange);
         }
         var screened = screenSides(book, exchange);
         if (hasEmptySide(screened) || isCrossedOrLocked(screened)) {
-            return named(index, exchange);
+            return new NamedExclusion(exchange);
         }
         return new Accepted(screened);
     }
@@ -71,13 +85,5 @@ final class BookScreen {
 
     private static boolean isCrossedOrLocked(Book book) {
         return book.bestBid().compareTo(book.bestAsk()) >= 0;
-    }
-
-    private static Excluded unnamed(int index) {
-        return new Excluded(index, Optional.empty());
-    }
-
-    private static Excluded named(int index, String exchange) {
-        return new Excluded(index, Optional.of(exchange));
     }
 }

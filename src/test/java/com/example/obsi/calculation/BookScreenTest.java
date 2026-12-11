@@ -89,7 +89,7 @@ class BookScreenTest {
             "{'exchange': 'Alpha', 'bids': [[100, 1]], 'asks': [[1e2, 1]]}"
     })
     void excludesBookUnderItsName(String book) {
-        assertExcluded(book, 2, "Alpha");
+        assertExcludedUnderName(book, 2, "Alpha");
     }
 
     @ParameterizedTest
@@ -97,7 +97,7 @@ class BookScreenTest {
     void excludesNonObjectBookAsIndex(String book) {
         var element = Json.MAPPER.readTree(json("[" + book + "]")).get(0);
         var result = BookScreen.screen(element, 3);
-        assertEquals("books[3]", assertInstanceOf(BookScreen.Excluded.class, result).label());
+        assertEquals("books[3]", assertInstanceOf(BookScreen.UnnamedExclusion.class, result).label());
     }
 
     @ParameterizedTest
@@ -118,7 +118,7 @@ class BookScreenTest {
             "{'bids': [[100.6, 1]], 'asks': [[100.5, 1]]}"
     })
     void excludesBookWithBadNameAsIndex(String book) {
-        assertExcluded(book, 0, "books[0]");
+        assertExcludedAsIndex(book, 0, "books[0]");
     }
 
     private static Book accepted(String book) {
@@ -126,8 +126,13 @@ class BookScreenTest {
         return assertInstanceOf(BookScreen.Accepted.class, result).book();
     }
 
-    private static void assertExcluded(String book, int index, String label) {
+    private static void assertExcludedUnderName(String book, int index, String label) {
         var result = BookScreen.screen(Json.MAPPER.readTree(json(book)), index);
-        assertEquals(label, assertInstanceOf(BookScreen.Excluded.class, result).label());
+        assertEquals(label, assertInstanceOf(BookScreen.NamedExclusion.class, result).label());
+    }
+
+    private static void assertExcludedAsIndex(String book, int index, String label) {
+        var result = BookScreen.screen(Json.MAPPER.readTree(json(book)), index);
+        assertEquals(label, assertInstanceOf(BookScreen.UnnamedExclusion.class, result).label());
     }
 }

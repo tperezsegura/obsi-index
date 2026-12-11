@@ -18,7 +18,7 @@ final class BaselineDeviationScreen implements DeviationScreen {
                 .collect(Collectors.partitioningBy(book -> deviatesTooFar(book, median)));
         var kept = partitions.get(false);
         var excluded = partitions.get(true);
-        return new Result(List.copyOf(kept), List.copyOf(excluded));
+        return new Result(kept, excluded);
     }
 
     private static boolean deviatesTooFar(Book book, BigDecimal median) {
