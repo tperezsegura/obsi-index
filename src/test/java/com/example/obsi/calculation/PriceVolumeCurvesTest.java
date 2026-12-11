@@ -32,7 +32,8 @@ class PriceVolumeCurvesTest {
     void spacedCurveUsesCeilingOfV() {
         assertValue("100.4", SAMPLE_CURVES.unspacedAskPV(v("1.5")));
         assertValue("100.6", SAMPLE_CURVES.askPV(v("1.5")));
-        assertEquals(0, SAMPLE_CURVES.askPV(v("2")).orElseThrow().compareTo(SAMPLE_CURVES.askPV(v("1.5")).orElseThrow()));
+        assertEquals(0, SAMPLE_CURVES.askPV(v("2")).orElseThrow()
+                .compareTo(SAMPLE_CURVES.askPV(v("1.5")).orElseThrow()));
     }
 
     @Test

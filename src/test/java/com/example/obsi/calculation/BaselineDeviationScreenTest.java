@@ -115,9 +115,9 @@ class BaselineDeviationScreenTest {
     }
 
     private static Book withMid(String exchange, String mid) {
-        var m = new BigDecimal(mid);
+        var midPrice = new BigDecimal(mid);
         var half = new BigDecimal("0.5");
-        return book(exchange, m.subtract(half).toPlainString(), m.add(half).toPlainString());
+        return book(exchange, midPrice.subtract(half).toPlainString(), midPrice.add(half).toPlainString());
     }
 
     private static List<BigDecimal> decimals(String... values) {
