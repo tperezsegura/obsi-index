@@ -4,6 +4,7 @@ import static com.example.obsi.calculation.ObsiAssertions.assertValue;
 import static com.example.obsi.calculation.TestData.SAMPLE_CURVES;
 import static com.example.obsi.calculation.TestData.curves;
 import static com.example.obsi.calculation.TestData.side;
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -64,11 +65,12 @@ class PriceVolumeCurvesTest {
     @ValueSource(strings = {"0", "0.0", "-0.5", "-1"})
     void nonPositiveVThrows(String value) {
         var v = v(value);
-        assertThrows(IllegalArgumentException.class, () -> SAMPLE_CURVES.unspacedAskPV(v));
-        assertThrows(IllegalArgumentException.class, () -> SAMPLE_CURVES.unspacedBidPV(v));
-        assertThrows(IllegalArgumentException.class, () -> SAMPLE_CURVES.askPV(v));
-        assertThrows(IllegalArgumentException.class, () -> SAMPLE_CURVES.bidPV(v));
-        assertThrows(IllegalArgumentException.class, () -> SAMPLE_CURVES.midPV(v));
+        assertAll(
+                () -> assertThrows(IllegalArgumentException.class, () -> SAMPLE_CURVES.unspacedAskPV(v)),
+                () -> assertThrows(IllegalArgumentException.class, () -> SAMPLE_CURVES.unspacedBidPV(v)),
+                () -> assertThrows(IllegalArgumentException.class, () -> SAMPLE_CURVES.askPV(v)),
+                () -> assertThrows(IllegalArgumentException.class, () -> SAMPLE_CURVES.bidPV(v)),
+                () -> assertThrows(IllegalArgumentException.class, () -> SAMPLE_CURVES.midPV(v)));
     }
 
     @ParameterizedTest
@@ -86,7 +88,7 @@ class PriceVolumeCurvesTest {
             "11, 102.1, 98.0,  100.05",
             "12, 102.1, 98.0,  100.05"
     })
-    void SAMPLE_CURVESCurves(String v, String ask, String bid, String mid) {
+    void sampleCurves(String v, String ask, String bid, String mid) {
         assertValue(ask, SAMPLE_CURVES.askPV(v(v)));
         assertValue(bid, SAMPLE_CURVES.bidPV(v(v)));
         assertValue(mid, SAMPLE_CURVES.midPV(v(v)));

@@ -15,6 +15,9 @@ import tools.jackson.databind.JsonNode;
 class ObsiCalculationTest {
 
     private static final DeviationScreen BASELINE = new BaselineDeviationScreen();
+    private static final DeviationScreen SCREEN_THAT_MUST_NOT_RUN = books -> {
+        throw new AssertionError("deviation screen called with " + books);
+    };
 
     @Test
     void sampleEndToEnd() throws Exception {
@@ -53,21 +56,17 @@ class ObsiCalculationTest {
     }
 
     @Test
-    void noBookSurvivesWithNoBooks() {
-        assertFails(FailureReason.NO_BOOK_SURVIVES);
+    void singleCrossedBookFailsWithoutCallingTheDeviationScreen() {
+        var failure = assertThrows(CalculationException.class, () -> ObsiCalculation.calculate(
+                books("{'exchange': 'A', 'bids': [[101, 1]], 'asks': [[100, 1]]}"), SCREEN_THAT_MUST_NOT_RUN));
+        assertEquals(FailureReason.NO_BOOK_SURVIVES, failure.reason());
     }
 
     @Test
-    void noAcceptedBookFailsWithoutCallingTheDeviationScreen() {
-        DeviationScreen mustNotRun = books -> {
-            throw new AssertionError("deviation screen called with " + books);
-        };
-        var failure = assertThrows(CalculationException.class, () -> ObsiCalculation.calculate(
-                books("{'exchange': 'A', 'bids': [[101, 1]], 'asks': [[100, 1]]}"), mustNotRun));
+    void emptyBooksFailsWithoutCallingTheDeviationScreen() {
+        var failure = assertThrows(CalculationException.class,
+                () -> ObsiCalculation.calculate(books(), SCREEN_THAT_MUST_NOT_RUN));
         assertEquals(FailureReason.NO_BOOK_SURVIVES, failure.reason());
-        var empty = assertThrows(CalculationException.class,
-                () -> ObsiCalculation.calculate(books(), mustNotRun));
-        assertEquals(FailureReason.NO_BOOK_SURVIVES, empty.reason());
     }
 
     @Test
