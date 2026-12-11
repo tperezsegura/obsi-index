@@ -9,11 +9,11 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
-final class ObsiCalculation {
+public final class ObsiCalculation {
 
-    record CalculationResult(BigDecimal value, BigDecimal utilizedDepth, List<String> excludedExchanges) {
+    public record CalculationResult(BigDecimal value, BigDecimal utilizedDepth, List<String> excludedExchanges) {
 
-        CalculationResult {
+        public CalculationResult {
             excludedExchanges = List.copyOf(excludedExchanges);
         }
     }
@@ -27,6 +27,10 @@ final class ObsiCalculation {
     }
 
     private ObsiCalculation() {
+    }
+
+    public static CalculationResult calculate(BooksInput books, DeviationRule deviationRule) {
+        return calculate(books, deviationRule.screen());
     }
 
     static CalculationResult calculate(BooksInput books, DeviationScreen deviationScreen) {
