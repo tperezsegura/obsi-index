@@ -1,10 +1,10 @@
 package com.example.obsi.calculation;
 
+import static com.example.obsi.calculation.ObsiAssertions.assertLevels;
+import static com.example.obsi.calculation.TestData.side;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import java.math.BigDecimal;
-import java.util.Arrays;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -96,27 +96,5 @@ class UncrossingTest {
 
     private static ConsolidatedBook book(List<Level> bids, List<Level> asks) {
         return new ConsolidatedBook(bids, asks);
-    }
-
-    private static List<Level> side(String... priceSlashSize) {
-        return Arrays.stream(priceSlashSize).map(UncrossingTest::level).toList();
-    }
-
-    private static Level level(String priceSlashSize) {
-        var parts = priceSlashSize.split("/");
-        return new Level(new BigDecimal(parts[0]), new BigDecimal(parts[1]));
-    }
-
-    private static void assertLevels(List<Level> actual, String... expected) {
-        assertEquals(expected.length, actual.size(), () -> "levels: " + actual);
-        for (int i = 0; i < expected.length; i++) {
-            var e = level(expected[i]);
-            var a = actual.get(i);
-            int at = i;
-            assertEquals(0, e.price().compareTo(a.price()),
-                    () -> "price at " + at + ": expected " + e.price() + ", got " + a.price());
-            assertEquals(0, e.size().compareTo(a.size()),
-                    () -> "size at " + at + ": expected " + e.size() + ", got " + a.size());
-        }
     }
 }

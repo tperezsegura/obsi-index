@@ -1,13 +1,14 @@
 package com.example.obsi.calculation;
 
+import static com.example.obsi.calculation.ObsiAssertions.assertValue;
+import static com.example.obsi.calculation.TestData.SAMPLE_CURVES;
+import static com.example.obsi.calculation.TestData.curves;
+import static com.example.obsi.calculation.TestData.side;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -16,10 +17,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class PriceVolumeCurvesTest {
 
-    private static final PriceVolumeCurves SAMPLE = new PriceVolumeCurves(new ConsolidatedBook(
-            side("100.2/0.8", "100.0/1.2", "99.8/2.3", "99.1/2.0", "99.0/2.0", "98.1/2.0", "98.0/2.0"),
-            side("100.3/0.8", "100.4/1.1", "100.6/2.4", "101.1/2.0", "101.2/2.0", "102.0/2.0", "102.1/2.0")));
-
     @Test
     void spacingIsOne() {
         assertValue("1", PriceVolumeCurves.SPACING);
@@ -27,37 +24,37 @@ class PriceVolumeCurvesTest {
 
     @Test
     void cumulativeSizeEqualToVPicksThatLevel() {
-        assertValue("100.0", SAMPLE.bidPV(v("2")));
+        assertValue("100.0", SAMPLE_CURVES.bidPV(v("2")));
     }
 
     @Test
     void cumulativeSizeJustBelowVMovesToNextLevel() {
-        assertValue("100.6", SAMPLE.askPV(v("2")));
+        assertValue("100.6", SAMPLE_CURVES.askPV(v("2")));
     }
 
     @Test
     void spacedCurveUsesCeilingOfV() {
-        assertValue("100.4", SAMPLE.unspacedAskPV(v("1.5")));
-        assertValue("100.6", SAMPLE.askPV(v("1.5")));
-        assertEquals(0, SAMPLE.askPV(v("2")).orElseThrow().compareTo(SAMPLE.askPV(v("1.5")).orElseThrow()));
+        assertValue("100.4", SAMPLE_CURVES.unspacedAskPV(v("1.5")));
+        assertValue("100.6", SAMPLE_CURVES.askPV(v("1.5")));
+        assertEquals(0, SAMPLE_CURVES.askPV(v("2")).orElseThrow().compareTo(SAMPLE_CURVES.askPV(v("1.5")).orElseThrow()));
     }
 
     @Test
     void vBeyondTotalDepthIsUndefined() {
-        assertTrue(SAMPLE.askPV(v("13")).isEmpty());
-        assertTrue(SAMPLE.bidPV(v("13")).isEmpty());
-        assertTrue(SAMPLE.midPV(v("13")).isEmpty());
+        assertTrue(SAMPLE_CURVES.askPV(v("13")).isEmpty());
+        assertTrue(SAMPLE_CURVES.bidPV(v("13")).isEmpty());
+        assertTrue(SAMPLE_CURVES.midPV(v("13")).isEmpty());
     }
 
     @Test
     void vEqualToTotalDepthIsUndefinedOnceSpaced() {
-        assertValue("102.1", SAMPLE.unspacedAskPV(v("12.3")));
-        assertTrue(SAMPLE.askPV(v("12.3")).isEmpty());
+        assertValue("102.1", SAMPLE_CURVES.unspacedAskPV(v("12.3")));
+        assertTrue(SAMPLE_CURVES.askPV(v("12.3")).isEmpty());
     }
 
     @Test
     void midIsUndefinedWhenOnlyOneSideIsDefined() {
-        var curves = new PriceVolumeCurves(new ConsolidatedBook(side("99/2"), side("101/5")));
+        var curves = curves(side("99/2"), side("101/5"));
         assertValue("101", curves.askPV(v("3")));
         assertTrue(curves.bidPV(v("3")).isEmpty());
         assertTrue(curves.midPV(v("3")).isEmpty());
@@ -67,11 +64,11 @@ class PriceVolumeCurvesTest {
     @ValueSource(strings = {"0", "0.0", "-0.5", "-1"})
     void nonPositiveVThrows(String value) {
         var v = v(value);
-        assertThrows(IllegalArgumentException.class, () -> SAMPLE.unspacedAskPV(v));
-        assertThrows(IllegalArgumentException.class, () -> SAMPLE.unspacedBidPV(v));
-        assertThrows(IllegalArgumentException.class, () -> SAMPLE.askPV(v));
-        assertThrows(IllegalArgumentException.class, () -> SAMPLE.bidPV(v));
-        assertThrows(IllegalArgumentException.class, () -> SAMPLE.midPV(v));
+        assertThrows(IllegalArgumentException.class, () -> SAMPLE_CURVES.unspacedAskPV(v));
+        assertThrows(IllegalArgumentException.class, () -> SAMPLE_CURVES.unspacedBidPV(v));
+        assertThrows(IllegalArgumentException.class, () -> SAMPLE_CURVES.askPV(v));
+        assertThrows(IllegalArgumentException.class, () -> SAMPLE_CURVES.bidPV(v));
+        assertThrows(IllegalArgumentException.class, () -> SAMPLE_CURVES.midPV(v));
     }
 
     @ParameterizedTest
@@ -89,32 +86,13 @@ class PriceVolumeCurvesTest {
             "11, 102.1, 98.0,  100.05",
             "12, 102.1, 98.0,  100.05"
     })
-    void sampleCurves(String v, String ask, String bid, String mid) {
-        assertValue(ask, SAMPLE.askPV(v(v)));
-        assertValue(bid, SAMPLE.bidPV(v(v)));
-        assertValue(mid, SAMPLE.midPV(v(v)));
+    void SAMPLE_CURVESCurves(String v, String ask, String bid, String mid) {
+        assertValue(ask, SAMPLE_CURVES.askPV(v(v)));
+        assertValue(bid, SAMPLE_CURVES.bidPV(v(v)));
+        assertValue(mid, SAMPLE_CURVES.midPV(v(v)));
     }
 
     private static BigDecimal v(String value) {
         return new BigDecimal(value);
-    }
-
-    private static List<Level> side(String... priceSlashSize) {
-        return Arrays.stream(priceSlashSize).map(PriceVolumeCurvesTest::level).toList();
-    }
-
-    private static Level level(String priceSlashSize) {
-        var parts = priceSlashSize.split("/");
-        return new Level(new BigDecimal(parts[0]), new BigDecimal(parts[1]));
-    }
-
-    private static void assertValue(String expected, Optional<BigDecimal> actual) {
-        assertTrue(actual.isPresent(), () -> "expected " + expected + ", got undefined");
-        assertValue(expected, actual.get());
-    }
-
-    private static void assertValue(String expected, BigDecimal actual) {
-        assertEquals(0, new BigDecimal(expected).compareTo(actual),
-                () -> "expected " + expected + ", got " + actual);
     }
 }

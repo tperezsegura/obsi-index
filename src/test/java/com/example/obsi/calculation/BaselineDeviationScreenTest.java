@@ -1,5 +1,6 @@
 package com.example.obsi.calculation;
 
+import static com.example.obsi.calculation.ObsiAssertions.assertValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -130,10 +131,5 @@ class BaselineDeviationScreenTest {
 
     private static void assertNames(List<Book> books, String... expected) {
         assertEquals(List.of(expected), books.stream().map(Book::exchange).toList());
-    }
-
-    private static void assertValue(String expected, BigDecimal actual) {
-        assertEquals(0, new BigDecimal(expected).compareTo(actual),
-                () -> "expected " + expected + ", got " + actual);
     }
 }

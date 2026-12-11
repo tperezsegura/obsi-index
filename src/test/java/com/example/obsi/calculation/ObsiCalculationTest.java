@@ -1,9 +1,10 @@
 package com.example.obsi.calculation;
 
+import static com.example.obsi.calculation.ObsiAssertions.assertValue;
+import static com.example.obsi.calculation.TestData.json;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -89,7 +90,7 @@ class ObsiCalculationTest {
 
     @Test
     void paddedNameDuplicatesPlainName() {
-        assertDuplicate("Alpha", good(" Alpha "), good("Alpha"));
+        assertDuplicate("Beta", good(" Beta "), good("Beta"));
     }
 
     @Test
@@ -136,7 +137,7 @@ class ObsiCalculationTest {
     }
 
     private static JsonNode books(String... books) {
-        return Json.MAPPER.readTree(("[" + String.join(", ", books) + "]").replace('\'', '"'));
+        return Json.MAPPER.readTree(json("[" + String.join(", ", books) + "]"));
     }
 
     private static ObsiCalculation.CalculationResult calculate(String... books) {
@@ -152,10 +153,5 @@ class ObsiCalculationTest {
         var failure = assertThrows(CalculationException.class, () -> calculate(books));
         assertEquals(FailureReason.DUPLICATE_EXCHANGE, failure.reason());
         assertEquals(name, failure.detail().orElseThrow());
-    }
-
-    private static void assertValue(String expected, BigDecimal actual) {
-        assertEquals(0, new BigDecimal(expected).compareTo(actual),
-                () -> "expected " + expected + ", got " + actual);
     }
 }

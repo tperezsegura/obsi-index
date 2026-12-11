@@ -1,9 +1,10 @@
 package com.example.obsi.calculation;
 
+import static com.example.obsi.calculation.ObsiAssertions.assertLevels;
+import static com.example.obsi.calculation.ObsiAssertions.assertValue;
+import static com.example.obsi.calculation.TestData.json;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-
-import java.math.BigDecimal;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -32,12 +33,8 @@ class BookScreenTest {
                  'bids': [[100, 1], ['99', 1], [99, 0]],
                  'asks': [[101, 1], [0, 1], [102]]}
                 """);
-        assertEquals(1, book.bids().size());
-        assertValue("100", book.bids().get(0).price());
-        assertValue("1", book.bids().get(0).size());
-        assertEquals(1, book.asks().size());
-        assertValue("101", book.asks().get(0).price());
-        assertValue("1", book.asks().get(0).size());
+        assertLevels(book.bids(), "100/1");
+        assertLevels(book.asks(), "101/1");
     }
 
     @Test
@@ -132,14 +129,5 @@ class BookScreenTest {
     private static void assertExcluded(String book, int index, String label) {
         var result = BookScreen.screen(Json.MAPPER.readTree(json(book)), index);
         assertEquals(label, assertInstanceOf(BookScreen.Excluded.class, result).label());
-    }
-
-    private static String json(String singleQuoted) {
-        return singleQuoted.replace('\'', '"');
-    }
-
-    private static void assertValue(String expected, BigDecimal actual) {
-        assertEquals(0, new BigDecimal(expected).compareTo(actual),
-                () -> "expected " + expected + ", got " + actual);
     }
 }
