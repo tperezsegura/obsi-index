@@ -1,6 +1,7 @@
 package com.example.obsi.calculation;
 
 import static com.example.obsi.calculation.ObsiAssertions.assertLevels;
+import static com.example.obsi.calculation.TestData.tree;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -80,6 +81,6 @@ class EntryScreenTest {
     }
 
     private static List<Level> screen(String sideJson) {
-        return EntryScreen.screenSide(Json.MAPPER.readTree(sideJson));
+        return EntryScreen.screenSide(tree(sideJson));
     }
 }

@@ -3,6 +3,7 @@ package com.example.obsi.calculation;
 import static com.example.obsi.calculation.ObsiAssertions.assertLevels;
 import static com.example.obsi.calculation.ObsiAssertions.assertValue;
 import static com.example.obsi.calculation.TestData.json;
+import static com.example.obsi.calculation.TestData.tree;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
@@ -95,7 +96,7 @@ class BookScreenTest {
     @ParameterizedTest
     @ValueSource(strings = {"100", "'Alpha'", "[]", "[{'exchange': 'Alpha'}]", "null", "true"})
     void excludesNonObjectBookAsIndex(String book) {
-        var element = Json.MAPPER.readTree(json("[" + book + "]")).get(0);
+        var element = tree(json("[" + book + "]")).get(0);
         var result = BookScreen.screen(element, 3);
         assertEquals("books[3]", assertInstanceOf(BookScreen.UnnamedExclusion.class, result).label());
     }
@@ -122,17 +123,17 @@ class BookScreenTest {
     }
 
     private static Book accepted(String book) {
-        var result = BookScreen.screen(Json.MAPPER.readTree(json(book)), 0);
+        var result = BookScreen.screen(tree(json(book)), 0);
         return assertInstanceOf(BookScreen.Accepted.class, result).book();
     }
 
     private static void assertExcludedUnderName(String book, int index, String label) {
-        var result = BookScreen.screen(Json.MAPPER.readTree(json(book)), index);
+        var result = BookScreen.screen(tree(json(book)), index);
         assertEquals(label, assertInstanceOf(BookScreen.NamedExclusion.class, result).label());
     }
 
     private static void assertExcludedAsIndex(String book, int index, String label) {
-        var result = BookScreen.screen(Json.MAPPER.readTree(json(book)), index);
+        var result = BookScreen.screen(tree(json(book)), index);
         assertEquals(label, assertInstanceOf(BookScreen.UnnamedExclusion.class, result).label());
     }
 }

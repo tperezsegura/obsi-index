@@ -2,6 +2,7 @@ package com.example.obsi.calculation;
 
 import static com.example.obsi.calculation.ObsiAssertions.assertValue;
 import static com.example.obsi.calculation.TestData.json;
+import static com.example.obsi.calculation.TestData.tree;
 import static com.example.obsi.calculation.TestData.side;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -22,7 +23,7 @@ class ObsiCalculationTest {
 
     @Test
     void sampleEndToEnd() throws Exception {
-        var input = Json.MAPPER.readTree(Files.readString(Path.of("data/sample-input.json")));
+        var input = tree(Files.readString(Path.of("data/sample-input.json")));
         var result = ObsiCalculation.calculate(input.get("books"), BASELINE);
         assertValue("100.23", result.value());
         assertEquals(2, result.value().scale());
@@ -159,7 +160,7 @@ class ObsiCalculationTest {
     }
 
     private static JsonNode books(String... books) {
-        return Json.MAPPER.readTree(json("[" + String.join(", ", books) + "]"));
+        return tree(json("[" + String.join(", ", books) + "]"));
     }
 
     private static ObsiCalculation.CalculationResult calculate(String... books) {

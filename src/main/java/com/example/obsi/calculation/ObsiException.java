@@ -3,7 +3,7 @@ package com.example.obsi.calculation;
 import java.util.Objects;
 import java.util.Optional;
 
-final class ObsiException extends RuntimeException {
+public final class ObsiException extends RuntimeException {
 
     private final FailureReason reason;
     private final String detail;
@@ -12,11 +12,11 @@ final class ObsiException extends RuntimeException {
         this(reason, null, null);
     }
 
-    ObsiException(FailureReason reason, String detail) {
+    public ObsiException(FailureReason reason, String detail) {
         this(reason, detail, null);
     }
 
-    ObsiException(FailureReason reason, String detail, Throwable cause) {
+    public ObsiException(FailureReason reason, String detail, Throwable cause) {
         super(message(reason, detail), cause);
         this.reason = reason;
         this.detail = detail;
@@ -27,11 +27,11 @@ final class ObsiException extends RuntimeException {
         return detail == null ? reason.message() : reason.message() + ": " + detail;
     }
 
-    FailureReason reason() {
+    public FailureReason reason() {
         return reason;
     }
 
-    Optional<String> detail() {
+    public Optional<String> detail() {
         return Optional.ofNullable(detail);
     }
 }
