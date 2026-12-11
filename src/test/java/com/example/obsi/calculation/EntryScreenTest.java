@@ -1,4 +1,4 @@
-package com.example.obsi;
+package com.example.obsi.calculation;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;

@@ -1,4 +1,4 @@
-package com.example.obsi;
+package com.example.obsi.calculation;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;

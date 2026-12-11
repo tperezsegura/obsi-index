@@ -1,4 +1,4 @@
-package com.example.obsi;
+package com.example.obsi.calculation;
 
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;

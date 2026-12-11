@@ -1,4 +1,4 @@
-package com.example.obsi;
+package com.example.obsi.calculation;
 
 public enum FailureReason {
     MALFORMED_INPUT("malformed input"),
