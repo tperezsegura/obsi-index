@@ -1,6 +1,6 @@
 package com.example.obsi.calculation;
 
-public enum FailureReason {
+enum FailureReason {
     MALFORMED_INPUT("malformed input"),
     INVALID_CALCULATION_TIME("calculationTime is not an ISO-8601 UTC instant ending in Z"),
     DUPLICATE_EXCHANGE("duplicate exchange name"),
@@ -14,7 +14,7 @@ public enum FailureReason {
         this.message = message;
     }
 
-    public String message() {
+    String message() {
         return message;
     }
 }
