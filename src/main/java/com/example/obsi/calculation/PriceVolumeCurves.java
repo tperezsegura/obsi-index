@@ -7,8 +7,6 @@ import java.util.Optional;
 
 final class PriceVolumeCurves {
 
-    static final BigDecimal SPACING = BigDecimal.ONE;
-
     private final List<Level> bids;
     private final List<Level> asks;
 
@@ -44,7 +42,7 @@ final class PriceVolumeCurves {
 
     private static BigDecimal spaced(BigDecimal v) {
         requirePositive(v);
-        return v.divide(SPACING, 0, RoundingMode.CEILING).multiply(SPACING);
+        return v.divide(ObsiParameters.SPACING, 0, RoundingMode.CEILING).multiply(ObsiParameters.SPACING);
     }
 
     private static Optional<BigDecimal> levelReaching(List<Level> side, BigDecimal v) {

@@ -19,12 +19,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 class IndexValueTest {
 
     @Test
-    void constants() {
-        assertEquals(0.3, IndexValue.LAMBDA_DEPTH_FACTOR);
-        assertEquals(2, IndexValue.PUBLISHED_SCALE);
-    }
-
-    @Test
     void utilizedDepthOneGivesExactlyFirstMid() {
         var result = IndexValue.compute(SAMPLE_CURVES, new BigDecimal("1"));
         assertValue("100.2", result.unrounded());

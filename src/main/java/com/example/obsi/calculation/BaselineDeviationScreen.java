@@ -6,8 +6,6 @@ import java.util.List;
 
 final class BaselineDeviationScreen implements DeviationScreen {
 
-    static final BigDecimal LIMIT_PERCENT = BigDecimal.valueOf(5);
-
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
     @Override
@@ -16,7 +14,7 @@ final class BaselineDeviationScreen implements DeviationScreen {
             return new Result(List.of(), List.of());
         }
         var median = median(books.stream().map(Book::mid).toList());
-        var limit = LIMIT_PERCENT.multiply(median);
+        var limit = ObsiParameters.PED_LIMIT_PERCENT.multiply(median);
         var kept = new ArrayList<Book>();
         var excluded = new ArrayList<Book>();
         for (var book : books) {

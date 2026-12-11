@@ -5,19 +5,17 @@ import java.util.Optional;
 
 final class UtilizedDepth {
 
-    static final BigDecimal MID_SPREAD_CUTOFF = new BigDecimal("0.005");
-
-    private static final BigDecimal CUTOFF_FACTOR = BigDecimal.ONE.add(MID_SPREAD_CUTOFF);
+    private static final BigDecimal CUTOFF_FACTOR = BigDecimal.ONE.add(ObsiParameters.MID_SPREAD_CUTOFF);
 
     private UtilizedDepth() {
     }
 
     static BigDecimal of(PriceVolumeCurves curves) {
         BigDecimal utilized = null;
-        var v = PriceVolumeCurves.SPACING;
+        var v = ObsiParameters.SPACING;
         var current = withinCutoff(curves, v);
         while (current.isPresent()) {
-            var nextV = v.add(PriceVolumeCurves.SPACING);
+            var nextV = v.add(ObsiParameters.SPACING);
             var next = withinCutoff(curves, nextV);
             if (next.isEmpty()) {
                 break;

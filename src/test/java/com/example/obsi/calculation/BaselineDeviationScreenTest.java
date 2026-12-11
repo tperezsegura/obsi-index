@@ -16,11 +16,6 @@ class BaselineDeviationScreenTest {
     private final DeviationScreen screen = new BaselineDeviationScreen();
 
     @Test
-    void limitIsFivePercent() {
-        assertValue("5", BaselineDeviationScreen.LIMIT_PERCENT);
-    }
-
-    @Test
     void medianOfOddCountIsMiddleValue() {
         assertValue("2", BaselineDeviationScreen.median(decimals("3", "1", "2")));
     }

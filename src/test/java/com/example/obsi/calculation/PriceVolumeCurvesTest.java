@@ -19,11 +19,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 class PriceVolumeCurvesTest {
 
     @Test
-    void spacingIsOne() {
-        assertValue("1", PriceVolumeCurves.SPACING);
-    }
-
-    @Test
     void cumulativeSizeEqualToVPicksThatLevel() {
         assertValue("100.0", SAMPLE_CURVES.bidPV(v("2")));
     }

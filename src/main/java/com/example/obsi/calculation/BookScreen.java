@@ -1,10 +1,16 @@
 package com.example.obsi.calculation;
 
+import java.util.Locale;
 import java.util.Optional;
 
 import tools.jackson.databind.JsonNode;
 
 final class BookScreen {
+
+    private static final String EXCHANGE_FIELD = "exchange";
+    private static final String BIDS_FIELD = "bids";
+    private static final String ASKS_FIELD = "asks";
+    private static final String INDEX_LABEL_FORMAT = "books[%d]";
 
     sealed interface Result permits Accepted, Excluded {
     }
@@ -15,7 +21,7 @@ final class BookScreen {
     record Excluded(int index, Optional<String> exchange) implements Result {
 
         String label() {
-            return exchange.orElse("books[" + index + "]");
+            return exchange.orElse(String.format(Locale.ROOT, INDEX_LABEL_FORMAT, index));
         }
     }
 
@@ -26,7 +32,7 @@ final class BookScreen {
         if (!book.isObject()) {
             return unnamed(index);
         }
-        var name = book.get("exchange");
+        var name = book.get(EXCHANGE_FIELD);
         if (name == null || !name.isString()) {
             return unnamed(index);
         }
@@ -34,8 +40,8 @@ final class BookScreen {
         if (exchange.isEmpty()) {
             return unnamed(index);
         }
-        var bids = book.get("bids");
-        var asks = book.get("asks");
+        var bids = book.get(BIDS_FIELD);
+        var asks = book.get(ASKS_FIELD);
         if (bids == null || !bids.isArray() || asks == null || !asks.isArray()) {
             return named(index, exchange);
         }

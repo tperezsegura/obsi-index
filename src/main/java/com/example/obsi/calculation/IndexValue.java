@@ -6,9 +6,6 @@ import java.math.RoundingMode;
 
 final class IndexValue {
 
-    static final double LAMBDA_DEPTH_FACTOR = 0.3;
-    static final int PUBLISHED_SCALE = 2;
-
     record Result(BigDecimal unrounded, BigDecimal published) {
     }
 
@@ -19,11 +16,11 @@ final class IndexValue {
         if (utilizedDepth.signum() <= 0) {
             throw new IllegalArgumentException("utilized depth must be positive, got " + utilizedDepth);
         }
-        double lambda = 1.0 / (LAMBDA_DEPTH_FACTOR * utilizedDepth.doubleValue());
+        double lambda = 1.0 / (ObsiParameters.LAMBDA_DEPTH_FACTOR * utilizedDepth.doubleValue());
         var numerator = BigDecimal.ZERO;
         var normalization = BigDecimal.ZERO;
-        for (var v = PriceVolumeCurves.SPACING; v.compareTo(utilizedDepth) <= 0;
-                v = v.add(PriceVolumeCurves.SPACING)) {
+        for (var v = ObsiParameters.SPACING; v.compareTo(utilizedDepth) <= 0;
+                v = v.add(ObsiParameters.SPACING)) {
             var sample = v;
             var mid = curves.midPV(sample).orElseThrow(
                     () -> new IllegalArgumentException("midPV undefined at v = " + sample));
@@ -32,6 +29,6 @@ final class IndexValue {
             normalization = normalization.add(weight);
         }
         var unrounded = numerator.divide(normalization, MathContext.DECIMAL128);
-        return new Result(unrounded, unrounded.setScale(PUBLISHED_SCALE, RoundingMode.HALF_UP));
+        return new Result(unrounded, unrounded.setScale(ObsiParameters.PUBLISHED_SCALE, RoundingMode.HALF_UP));
     }
 }

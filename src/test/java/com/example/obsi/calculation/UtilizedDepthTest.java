@@ -12,11 +12,6 @@ import org.junit.jupiter.api.Test;
 class UtilizedDepthTest {
 
     @Test
-    void cutoffIsHalfPercent() {
-        assertValue("0.005", UtilizedDepth.MID_SPREAD_CUTOFF);
-    }
-
-    @Test
     void sampleGivesFour() {
         assertValue("4", UtilizedDepth.of(SAMPLE_CURVES));
     }
