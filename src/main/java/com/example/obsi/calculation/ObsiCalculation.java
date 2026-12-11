@@ -102,10 +102,10 @@ final class ObsiCalculation {
     }
 
     private static CalculationResult computeIndex(Constituents constituents) {
-        var book = Uncrossing.uncross(Consolidation.consolidate(constituents.kept()));
-        var curves = new PriceVolumeCurves(book);
-        var utilizedDepth = UtilizedDepth.of(curves);
-        var index = IndexValue.compute(curves, utilizedDepth);
-        return new CalculationResult(index.published(), utilizedDepth, constituents.excludedExchanges());
+        var uncrossedBook = Uncrossing.uncross(Consolidation.consolidate(constituents.kept()));
+        var curves = new PriceVolumeCurves(uncrossedBook);
+        var utilizedDepth = UtilizedDepth.compute(curves);
+        var indexValue = IndexValue.compute(curves, utilizedDepth);
+        return new CalculationResult(indexValue.published(), utilizedDepth, constituents.excludedExchanges());
     }
 }

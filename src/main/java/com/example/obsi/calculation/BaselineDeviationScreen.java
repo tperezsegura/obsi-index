@@ -1,8 +1,8 @@
 package com.example.obsi.calculation;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 final class BaselineDeviationScreen implements DeviationScreen {
 
@@ -14,14 +14,16 @@ final class BaselineDeviationScreen implements DeviationScreen {
             return new Result(List.of(), List.of());
         }
         var median = median(books.stream().map(Book::mid).toList());
-        var limit = ObsiParameters.PED_LIMIT_PERCENT.multiply(median);
-        var kept = new ArrayList<Book>();
-        var excluded = new ArrayList<Book>();
-        for (var book : books) {
-            var deviation = book.mid().subtract(median).abs().multiply(HUNDRED);
-            (deviation.compareTo(limit) > 0 ? excluded : kept).add(book);
-        }
+        var partitions = books.stream()
+                .collect(Collectors.partitioningBy(book -> deviatesTooFar(book, median)));
+        var kept = partitions.get(false);
+        var excluded = partitions.get(true);
         return new Result(List.copyOf(kept), List.copyOf(excluded));
+    }
+
+    private static boolean deviatesTooFar(Book book, BigDecimal median) {
+        var deviationTimesHundred = book.mid().subtract(median).abs().multiply(HUNDRED);
+        return deviationTimesHundred.compareTo(ObsiParameters.PED_LIMIT_PERCENT.multiply(median)) > 0;
     }
 
     static BigDecimal median(List<BigDecimal> values) {
@@ -29,10 +31,10 @@ final class BaselineDeviationScreen implements DeviationScreen {
             throw new IllegalArgumentException("median of no values");
         }
         var sorted = values.stream().sorted().toList();
-        int n = sorted.size();
-        if (n % 2 == 1) {
-            return sorted.get(n / 2);
+        int count = sorted.size();
+        if (count % 2 == 1) {
+            return sorted.get(count / 2);
         }
-        return sorted.get(n / 2 - 1).add(sorted.get(n / 2)).divide(BigDecimal.TWO);
+        return sorted.get(count / 2 - 1).add(sorted.get(count / 2)).divide(BigDecimal.TWO);
     }
 }

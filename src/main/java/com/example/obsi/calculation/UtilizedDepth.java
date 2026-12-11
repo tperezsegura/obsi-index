@@ -7,37 +7,45 @@ final class UtilizedDepth {
 
     private static final BigDecimal CUTOFF_FACTOR = BigDecimal.ONE.add(ObsiParameters.MID_SPREAD_CUTOFF);
 
+    private enum Spread {
+        WITHIN_CUTOFF,
+        ABOVE_CUTOFF,
+        UNDEFINED
+    }
+
     private UtilizedDepth() {
     }
 
-    static BigDecimal of(PriceVolumeCurves curves) {
-        BigDecimal utilized = null;
-        var v = ObsiParameters.SPACING;
-        var current = withinCutoff(curves, v);
-        while (current.isPresent()) {
-            var nextV = v.add(ObsiParameters.SPACING);
-            var next = withinCutoff(curves, nextV);
-            if (next.isEmpty()) {
-                break;
+    static BigDecimal compute(PriceVolumeCurves curves) {
+        Optional<BigDecimal> lastCrossing = Optional.empty();
+        for (var v = ObsiParameters.SPACING; isDefinedHereAndNext(curves, v); v = next(v)) {
+            if (crossesCutoff(curves, v)) {
+                lastCrossing = Optional.of(v);
             }
-            if (current.get() && !next.get()) {
-                utilized = v;
-            }
-            v = nextV;
-            current = next;
         }
-        if (utilized == null) {
-            throw new CalculationException(FailureReason.NO_UTILIZED_DEPTH);
-        }
-        return utilized;
+        return lastCrossing.orElseThrow(() -> new CalculationException(FailureReason.NO_UTILIZED_DEPTH));
     }
 
-    private static Optional<Boolean> withinCutoff(PriceVolumeCurves curves, BigDecimal v) {
+    private static boolean isDefinedHereAndNext(PriceVolumeCurves curves, BigDecimal v) {
+        return spreadAt(curves, v) != Spread.UNDEFINED && spreadAt(curves, next(v)) != Spread.UNDEFINED;
+    }
+
+    private static boolean crossesCutoff(PriceVolumeCurves curves, BigDecimal v) {
+        return spreadAt(curves, v) == Spread.WITHIN_CUTOFF && spreadAt(curves, next(v)) == Spread.ABOVE_CUTOFF;
+    }
+
+    private static Spread spreadAt(PriceVolumeCurves curves, BigDecimal v) {
         var ask = curves.askPV(v);
         var mid = curves.midPV(v);
         if (ask.isEmpty() || mid.isEmpty()) {
-            return Optional.empty();
+            return Spread.UNDEFINED;
         }
-        return Optional.of(ask.get().compareTo(CUTOFF_FACTOR.multiply(mid.get())) <= 0);
+        return ask.get().compareTo(CUTOFF_FACTOR.multiply(mid.get())) <= 0
+                ? Spread.WITHIN_CUTOFF
+                : Spread.ABOVE_CUTOFF;
+    }
+
+    private static BigDecimal next(BigDecimal v) {
+        return v.add(ObsiParameters.SPACING);
     }
 }

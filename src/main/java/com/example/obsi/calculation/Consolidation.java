@@ -29,7 +29,7 @@ final class Consolidation {
             }
         }
         return sizes.entrySet().stream()
-                .map(e -> new Level(e.getKey(), e.getValue()))
+                .map(entry -> new Level(entry.getKey(), entry.getValue()))
                 .toList();
     }
 }

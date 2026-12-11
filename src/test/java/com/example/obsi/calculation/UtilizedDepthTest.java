@@ -13,7 +13,7 @@ class UtilizedDepthTest {
 
     @Test
     void sampleGivesFour() {
-        assertValue("4", UtilizedDepth.of(SAMPLE_CURVES));
+        assertValue("4", UtilizedDepth.compute(SAMPLE_CURVES));
     }
 
     @Test
@@ -21,13 +21,13 @@ class UtilizedDepthTest {
         var curves = curves(
                 side("99.8/1", "99.7/1", "99.6/1", "99.5/1", "99.4/1", "99.3/1"),
                 side("100.2/1", "101.0/1", "100.1/1", "101.2/1", "100.0/1", "101.5/1"));
-        assertValue("5", UtilizedDepth.of(curves));
+        assertValue("5", UtilizedDepth.compute(curves));
     }
 
     @Test
     void midSpreadExactlyAtCutoffCountsAsWithin() {
         var curves = curves(side("199/1", "198/1"), side("201/1", "202/1"));
-        assertValue("1", UtilizedDepth.of(curves));
+        assertValue("1", UtilizedDepth.compute(curves));
     }
 
     @Test
@@ -56,7 +56,7 @@ class UtilizedDepthTest {
     }
 
     private static void assertNoUtilizedDepth(PriceVolumeCurves curves) {
-        var failure = assertThrows(CalculationException.class, () -> UtilizedDepth.of(curves));
+        var failure = assertThrows(CalculationException.class, () -> UtilizedDepth.compute(curves));
         assertEquals(FailureReason.NO_UTILIZED_DEPTH, failure.reason());
     }
 }
