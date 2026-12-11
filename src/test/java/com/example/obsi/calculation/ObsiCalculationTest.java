@@ -2,6 +2,7 @@ package com.example.obsi.calculation;
 
 import static com.example.obsi.calculation.ObsiAssertions.assertValue;
 import static com.example.obsi.calculation.TestData.json;
+import static com.example.obsi.calculation.TestData.side;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -67,6 +68,28 @@ class ObsiCalculationTest {
         var failure = assertThrows(CalculationException.class,
                 () -> ObsiCalculation.calculate(books(), SCREEN_THAT_MUST_NOT_RUN));
         assertEquals(FailureReason.NO_BOOK_SURVIVES, failure.reason());
+    }
+
+    @Test
+    void deviationScreenThatExcludesABookItWasNotGivenThrows() {
+        var stranger = new Book("Stranger", side("99.9/1"), side("100.1/1"));
+        DeviationScreen screen = books -> new DeviationScreen.Result(books.subList(0, 1), List.of(stranger));
+        assertThrows(IllegalArgumentException.class,
+                () -> ObsiCalculation.calculate(books(good("A"), good("B")), screen));
+    }
+
+    @Test
+    void deviationScreenThatDropsABookThrows() {
+        DeviationScreen screen = books -> new DeviationScreen.Result(books.subList(1, books.size()), List.of());
+        assertThrows(IllegalArgumentException.class,
+                () -> ObsiCalculation.calculate(books(good("A"), good("B")), screen));
+    }
+
+    @Test
+    void deviationScreenThatReturnsABookTwiceThrows() {
+        DeviationScreen screen = books -> new DeviationScreen.Result(books, List.of(books.get(0)));
+        assertThrows(IllegalArgumentException.class,
+                () -> ObsiCalculation.calculate(books(good("A"), good("B")), screen));
     }
 
     @Test

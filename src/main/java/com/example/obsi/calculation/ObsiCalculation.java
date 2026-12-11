@@ -7,6 +7,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import tools.jackson.databind.JsonNode;
 
@@ -63,8 +64,18 @@ final class ObsiCalculation {
             List<BookScreen.Result> screened, DeviationScreen deviationScreen) {
         var accepted = requireSurvivors(acceptedBooks(screened));
         var deviation = deviationScreen.apply(accepted);
+        requireEachBookOnce(accepted, deviation);
         var kept = requireSurvivors(deviation.kept());
         return new Constituents(kept, excludedExchanges(screened, deviation.excluded()));
+    }
+
+    private static void requireEachBookOnce(List<Book> given, DeviationScreen.Result deviation) {
+        var returned = Stream.concat(deviation.kept().stream(), deviation.excluded().stream()).toList();
+        if (returned.size() != given.size() || !Set.copyOf(returned).equals(Set.copyOf(given))) {
+            throw new IllegalArgumentException(
+                    "deviation screen must return each given book exactly once, as kept or excluded; given "
+                            + given.size() + " books, returned " + returned.size());
+        }
     }
 
     private static List<Book> requireSurvivors(List<Book> books) {
