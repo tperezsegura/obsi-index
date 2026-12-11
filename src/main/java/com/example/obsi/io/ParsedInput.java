@@ -1,6 +1,6 @@
 package com.example.obsi.io;
 
-import tools.jackson.databind.JsonNode;
+import com.example.obsi.calculation.BooksInput;
 
-public record ParsedInput(String calculationTime, JsonNode books) {
+public record ParsedInput(String calculationTime, BooksInput books) {
 }

@@ -3,6 +3,7 @@ package com.example.obsi.io;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 
+import com.example.obsi.calculation.BooksInput;
 import com.example.obsi.calculation.FailureReason;
 import com.example.obsi.calculation.ObsiException;
 import tools.jackson.core.JacksonException;
@@ -11,7 +12,7 @@ import tools.jackson.databind.JsonNode;
 public final class InputParser {
 
     private static final String CALCULATION_TIME_FIELD = "calculationTime";
-    private static final String BOOKS_FIELD = "books";
+    static final String BOOKS_FIELD = "books";
     private static final String UTC_DESIGNATOR = "Z";
 
     private InputParser() {
@@ -19,10 +20,11 @@ public final class InputParser {
 
     public static ParsedInput parse(String json) {
         var input = requireObject(readTree(json));
+        var duplicates = DuplicateKeyScan.scan(json);
         var calculationTime = requireString(input, CALCULATION_TIME_FIELD);
         var books = requireArray(input, BOOKS_FIELD);
         requireUtcInstant(calculationTime);
-        return new ParsedInput(calculationTime, books);
+        return new ParsedInput(calculationTime, new BooksInput(books, duplicates));
     }
 
     private static JsonNode readTree(String json) {

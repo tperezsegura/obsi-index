@@ -42,13 +42,13 @@ final class BookScreen {
     private BookScreen() {
     }
 
-    static Result screen(JsonNode book, int index) {
+    static Result screen(JsonNode book, int index, KeyDuplication duplication) {
         var exchangeName = exchangeName(book);
-        if (exchangeName.isEmpty()) {
+        if (duplication == KeyDuplication.EXCHANGE_KEY || exchangeName.isEmpty()) {
             return new UnnamedExclusion(index);
         }
         var exchange = exchangeName.get();
-        if (!hasSideArrays(book)) {
+        if (duplication == KeyDuplication.INSIDE_BOOK || !hasSideArrays(book)) {
             return new NamedExclusion(exchange);
         }
         var screened = screenSides(book, exchange);

@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import java.time.format.DateTimeParseException;
 
 import com.example.obsi.calculation.FailureReason;
+import com.example.obsi.calculation.KeyDuplication;
 import com.example.obsi.calculation.ObsiException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -22,7 +23,7 @@ class InputParserTest {
     void parsesSampleFile() throws Exception {
         var input = InputParser.parse(Files.readString(Path.of("data/sample-input.json")));
         assertEquals("2026-10-27T12:00:00Z", input.calculationTime());
-        assertEquals(4, input.books().size());
+        assertEquals(4, input.books().array().size());
     }
 
     @Test
@@ -31,7 +32,7 @@ class InputParserTest {
                 {'calculationTime': '2026-10-27T12:00:00Z',
                  'books': [{'exchange': 'A', 'bids': [[100.12345678901234567890, 1]], 'asks': [[101, 1]]}]}
                 """);
-        var price = input.books().get(0).get("bids").get(0).get(0).decimalValue();
+        var price = input.books().array().get(0).get("bids").get(0).get(0).decimalValue();
         assertEquals(0, new BigDecimal("100.12345678901234567890").compareTo(price), () -> "got " + price);
     }
 
@@ -115,6 +116,23 @@ class InputParserTest {
     void timeEndingInZThatDoesNotParseIsInvalidAndKeepsTheCause() {
         var failure = assertInvalidTime("2026-13-27T12:00:00Z");
         assertInstanceOf(DateTimeParseException.class, failure.getCause());
+    }
+
+    @Test
+    void topLevelDuplicateFailsBeforeFieldChecks() {
+        var failure = assertMalformed("{'calculationTime': '2026-10-27T12:00:00Z', 'books': 5, 'books': []}");
+        assertEquals("duplicate key: books", failure.detail().orElseThrow());
+    }
+
+    @Test
+    void bookDuplicateDoesNotFailTheRunAndIsCarriedToTheBooks() {
+        var input = parse("""
+                {'calculationTime': '2026-10-27T12:00:00Z',
+                 'books': [{'exchange': 'Alpha', 'bids': [[100, 1]], 'asks': [[101, 1]]},
+                           {'exchange': 'Beta', 'bids': [[100, 1]], 'bids': [[99, 1]], 'asks': [[101, 1]]}]}
+                """);
+        assertEquals(KeyDuplication.NONE, input.books().duplicationAt(0));
+        assertEquals(KeyDuplication.INSIDE_BOOK, input.books().duplicationAt(1));
     }
 
     private static ParsedInput parse(String singleQuoted) {

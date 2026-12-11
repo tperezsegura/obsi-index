@@ -10,9 +10,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
-import tools.jackson.databind.JsonNode;
 
 class ObsiCalculationTest {
 
@@ -24,7 +24,7 @@ class ObsiCalculationTest {
     @Test
     void sampleEndToEnd() throws Exception {
         var input = tree(Files.readString(Path.of("data/sample-input.json")));
-        var result = ObsiCalculation.calculate(input.get("books"), BASELINE);
+        var result = ObsiCalculation.calculate(new BooksInput(input.get("books"), Map.of()), BASELINE);
         assertValue("100.23", result.value());
         assertEquals(2, result.value().scale());
         assertValue("4", result.utilizedDepth());
@@ -94,13 +94,6 @@ class ObsiCalculationTest {
     }
 
     @Test
-    void nullBooksThrows() {
-        var failure = assertThrows(IllegalArgumentException.class,
-                () -> ObsiCalculation.calculate(null, BASELINE));
-        assertEquals("books must be a JSON array", failure.getMessage());
-    }
-
-    @Test
     void emptyEq2SetFailsWithNoUtilizedDepth() {
         assertFails(FailureReason.NO_UTILIZED_DEPTH,
                 "{'exchange': 'A', 'bids': [[99.9, 2]], 'asks': [[100.1, 2]]}");
@@ -145,6 +138,42 @@ class ObsiCalculationTest {
         assertEquals(List.of("Gamma"), result.excludedExchanges());
     }
 
+    // books with duplicate keys
+
+    @Test
+    void bookWithDuplicateKeyIsListedInInputOrderAmongOtherExclusions() {
+        var result = calculate(Map.of(2, KeyDuplication.INSIDE_BOOK),
+                "{'exchange': 'Far', 'bids': [[149, 1]], 'asks': [[151, 1]]}",
+                good("A"),
+                good("Unreadable"),
+                "{'exchange': 'Bad', 'bids': [[101, 1]], 'asks': [[100, 1]]}",
+                good("B"));
+        assertValue("100.00", result.value());
+        assertValue("2", result.utilizedDepth());
+        assertEquals(List.of("Far", "Unreadable", "Bad"), result.excludedExchanges());
+    }
+
+    @Test
+    void bookWithDuplicateKeyCountsInTheDuplicateNameCheck() {
+        var failure = assertThrows(ObsiException.class,
+                () -> calculate(Map.of(0, KeyDuplication.INSIDE_BOOK), good("Alpha"), good("Alpha")));
+        assertEquals(FailureReason.DUPLICATE_EXCHANGE, failure.reason());
+        assertEquals("Alpha", failure.detail().orElseThrow());
+    }
+
+    @Test
+    void bookWithDuplicateExchangeKeyHasNoNameForTheDuplicateNameCheck() {
+        var result = calculate(Map.of(0, KeyDuplication.EXCHANGE_KEY), good("Alpha"), good("Alpha"));
+        assertEquals(List.of("books[0]"), result.excludedExchanges());
+    }
+
+    @Test
+    void onlyBookWithDuplicateKeyFailsWithNoBookSurvives() {
+        var failure = assertThrows(ObsiException.class,
+                () -> calculate(Map.of(0, KeyDuplication.INSIDE_BOOK), good("Alpha")));
+        assertEquals(FailureReason.NO_BOOK_SURVIVES, failure.reason());
+    }
+
     @Test
     void booksThatCrossAfterMergingAreUncrossedBeforeTheCurves() {
         var result = calculate(
@@ -159,12 +188,21 @@ class ObsiCalculationTest {
         return "{'exchange': '" + exchange + "', 'bids': [[99.9, 1], [99.0, 5]], 'asks': [[100.1, 1], [101.0, 5]]}";
     }
 
-    private static JsonNode books(String... books) {
-        return tree(json("[" + String.join(", ", books) + "]"));
+    private static BooksInput books(Map<Integer, KeyDuplication> duplicates, String... books) {
+        return new BooksInput(tree(json("[" + String.join(", ", books) + "]")), duplicates);
+    }
+
+    private static BooksInput books(String... books) {
+        return books(Map.of(), books);
     }
 
     private static ObsiCalculation.CalculationResult calculate(String... books) {
-        return ObsiCalculation.calculate(books(books), BASELINE);
+        return calculate(Map.of(), books);
+    }
+
+    private static ObsiCalculation.CalculationResult calculate(
+            Map<Integer, KeyDuplication> duplicates, String... books) {
+        return ObsiCalculation.calculate(books(duplicates, books), BASELINE);
     }
 
     private static void assertFails(FailureReason reason, String... books) {

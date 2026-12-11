@@ -9,8 +9,6 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
-import tools.jackson.databind.JsonNode;
-
 final class ObsiCalculation {
 
     record CalculationResult(BigDecimal value, BigDecimal utilizedDepth, List<String> excludedExchanges) {
@@ -31,19 +29,17 @@ final class ObsiCalculation {
     private ObsiCalculation() {
     }
 
-    static CalculationResult calculate(JsonNode books, DeviationScreen deviationScreen) {
+    static CalculationResult calculate(BooksInput books, DeviationScreen deviationScreen) {
         var screened = screenBooks(books);
         requireUniqueNames(screened);
         var constituents = applyDeviationScreen(screened, deviationScreen);
         return computeIndex(constituents);
     }
 
-    private static List<BookScreen.Result> screenBooks(JsonNode books) {
-        if (books == null || !books.isArray()) {
-            throw new IllegalArgumentException("books must be a JSON array");
-        }
-        return IntStream.range(0, books.size())
-                .mapToObj(index -> BookScreen.screen(books.get(index), index))
+    private static List<BookScreen.Result> screenBooks(BooksInput books) {
+        var array = books.array();
+        return IntStream.range(0, array.size())
+                .mapToObj(index -> BookScreen.screen(array.get(index), index, books.duplicationAt(index)))
                 .toList();
     }
 

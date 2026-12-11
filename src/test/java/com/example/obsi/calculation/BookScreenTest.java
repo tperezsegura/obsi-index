@@ -97,7 +97,7 @@ class BookScreenTest {
     @ValueSource(strings = {"100", "'Alpha'", "[]", "[{'exchange': 'Alpha'}]", "null", "true"})
     void excludesNonObjectBookAsIndex(String book) {
         var element = tree(json("[" + book + "]")).get(0);
-        var result = BookScreen.screen(element, 3);
+        var result = BookScreen.screen(element, 3, KeyDuplication.NONE);
         assertEquals("books[3]", assertInstanceOf(BookScreen.UnnamedExclusion.class, result).label());
     }
 
@@ -122,18 +122,42 @@ class BookScreenTest {
         assertExcludedAsIndex(book, 0, "books[0]");
     }
 
+    @Test
+    void duplicateKeyInsideValidBookExcludesItUnderItsName() {
+        var result = BookScreen.screen(
+                tree(json("{'exchange': 'Alpha', 'bids': [[100, 1]], 'asks': [[101, 1]]}")),
+                2, KeyDuplication.INSIDE_BOOK);
+        assertEquals("Alpha", assertInstanceOf(BookScreen.NamedExclusion.class, result).label());
+    }
+
+    @Test
+    void duplicateKeyInsideBookWithBlankNameExcludesItAsIndex() {
+        var result = BookScreen.screen(
+                tree(json("{'exchange': '  ', 'bids': [[100, 1]], 'asks': [[101, 1]]}")),
+                2, KeyDuplication.INSIDE_BOOK);
+        assertEquals("books[2]", assertInstanceOf(BookScreen.UnnamedExclusion.class, result).label());
+    }
+
+    @Test
+    void duplicateExchangeKeyExcludesValidBookAsIndex() {
+        var result = BookScreen.screen(
+                tree(json("{'exchange': 'Alpha', 'bids': [[100, 1]], 'asks': [[101, 1]]}")),
+                2, KeyDuplication.EXCHANGE_KEY);
+        assertEquals("books[2]", assertInstanceOf(BookScreen.UnnamedExclusion.class, result).label());
+    }
+
     private static Book accepted(String book) {
-        var result = BookScreen.screen(tree(json(book)), 0);
+        var result = BookScreen.screen(tree(json(book)), 0, KeyDuplication.NONE);
         return assertInstanceOf(BookScreen.Accepted.class, result).book();
     }
 
     private static void assertExcludedUnderName(String book, int index, String label) {
-        var result = BookScreen.screen(tree(json(book)), index);
+        var result = BookScreen.screen(tree(json(book)), index, KeyDuplication.NONE);
         assertEquals(label, assertInstanceOf(BookScreen.NamedExclusion.class, result).label());
     }
 
     private static void assertExcludedAsIndex(String book, int index, String label) {
-        var result = BookScreen.screen(tree(json(book)), index);
+        var result = BookScreen.screen(tree(json(book)), index, KeyDuplication.NONE);
         assertEquals(label, assertInstanceOf(BookScreen.UnnamedExclusion.class, result).label());
     }
 }
