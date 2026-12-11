@@ -58,14 +58,14 @@ class ObsiCalculationTest {
 
     @Test
     void singleCrossedBookFailsWithoutCallingTheDeviationScreen() {
-        var failure = assertThrows(CalculationException.class, () -> ObsiCalculation.calculate(
+        var failure = assertThrows(ObsiException.class, () -> ObsiCalculation.calculate(
                 books("{'exchange': 'A', 'bids': [[101, 1]], 'asks': [[100, 1]]}"), SCREEN_THAT_MUST_NOT_RUN));
         assertEquals(FailureReason.NO_BOOK_SURVIVES, failure.reason());
     }
 
     @Test
     void emptyBooksFailsWithoutCallingTheDeviationScreen() {
-        var failure = assertThrows(CalculationException.class,
+        var failure = assertThrows(ObsiException.class,
                 () -> ObsiCalculation.calculate(books(), SCREEN_THAT_MUST_NOT_RUN));
         assertEquals(FailureReason.NO_BOOK_SURVIVES, failure.reason());
     }
@@ -167,12 +167,12 @@ class ObsiCalculationTest {
     }
 
     private static void assertFails(FailureReason reason, String... books) {
-        var failure = assertThrows(CalculationException.class, () -> calculate(books));
+        var failure = assertThrows(ObsiException.class, () -> calculate(books));
         assertEquals(reason, failure.reason());
     }
 
     private static void assertDuplicate(String name, String... books) {
-        var failure = assertThrows(CalculationException.class, () -> calculate(books));
+        var failure = assertThrows(ObsiException.class, () -> calculate(books));
         assertEquals(FailureReason.DUPLICATE_EXCHANGE, failure.reason());
         assertEquals(name, failure.detail().orElseThrow());
     }

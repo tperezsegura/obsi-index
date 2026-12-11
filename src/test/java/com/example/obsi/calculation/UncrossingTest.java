@@ -90,7 +90,7 @@ class UncrossingTest {
     }
 
     private static void assertExhausted(ConsolidatedBook book) {
-        var failure = assertThrows(CalculationException.class, () -> Uncrossing.uncross(book));
+        var failure = assertThrows(ObsiException.class, () -> Uncrossing.uncross(book));
         assertEquals(FailureReason.UNCROSSING_EXHAUSTED, failure.reason());
     }
 

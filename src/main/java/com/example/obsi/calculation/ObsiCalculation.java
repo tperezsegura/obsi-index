@@ -48,7 +48,7 @@ final class ObsiCalculation {
         for (var result : screened) {
             var name = exchangeName(result);
             if (name.isPresent() && !names.add(name.get())) {
-                throw new CalculationException(FailureReason.DUPLICATE_EXCHANGE, name.get());
+                throw new ObsiException(FailureReason.DUPLICATE_EXCHANGE, name.get());
             }
         }
     }
@@ -80,7 +80,7 @@ final class ObsiCalculation {
 
     private static List<Book> requireSurvivors(List<Book> books) {
         if (books.isEmpty()) {
-            throw new CalculationException(FailureReason.NO_BOOK_SURVIVES);
+            throw new ObsiException(FailureReason.NO_BOOK_SURVIVES);
         }
         return books;
     }

@@ -41,7 +41,7 @@ final class Uncrossing {
 
     private static void requireBothSides(Deque<Level> bids, Deque<Level> asks) {
         if (bids.isEmpty() || asks.isEmpty()) {
-            throw new CalculationException(FailureReason.UNCROSSING_EXHAUSTED);
+            throw new ObsiException(FailureReason.UNCROSSING_EXHAUSTED);
         }
     }
 }

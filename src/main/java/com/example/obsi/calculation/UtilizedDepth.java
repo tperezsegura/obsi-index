@@ -23,7 +23,7 @@ final class UtilizedDepth {
                 lastCrossing = Optional.of(v);
             }
         }
-        return lastCrossing.orElseThrow(() -> new CalculationException(FailureReason.NO_UTILIZED_DEPTH));
+        return lastCrossing.orElseThrow(() -> new ObsiException(FailureReason.NO_UTILIZED_DEPTH));
     }
 
     private static boolean isDefinedHereAndNext(PriceVolumeCurves curves, BigDecimal v) {

@@ -6,7 +6,7 @@ public enum FailureReason {
     DUPLICATE_EXCHANGE("duplicate exchange name"),
     NO_BOOK_SURVIVES("no constituent book survives screening"),
     UNCROSSING_EXHAUSTED("uncrossing exhausted one side of the book"),
-    NO_UTILIZED_DEPTH("no mid-spread cutoff crossing (Eq. 2 set is empty)");
+    NO_UTILIZED_DEPTH("no utilized depth: the mid-spread curve never crosses the cutoff");
 
     private final String message;
 

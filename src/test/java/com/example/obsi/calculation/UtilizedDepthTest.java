@@ -56,7 +56,7 @@ class UtilizedDepthTest {
     }
 
     private static void assertNoUtilizedDepth(PriceVolumeCurves curves) {
-        var failure = assertThrows(CalculationException.class, () -> UtilizedDepth.compute(curves));
+        var failure = assertThrows(ObsiException.class, () -> UtilizedDepth.compute(curves));
         assertEquals(FailureReason.NO_UTILIZED_DEPTH, failure.reason());
     }
 }
