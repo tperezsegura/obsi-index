@@ -59,9 +59,9 @@ final class DuplicateKeyScan {
     }
 
     private void scanBook(int index) {
-        Consumer<String> insideBook = _ -> record(index, KeyDuplication.INSIDE_BOOK);
+        Consumer<String> insideBook = _ -> markBook(index, KeyDuplication.INSIDE_BOOK);
         if (parser.currentToken() == JsonToken.START_OBJECT) {
-            scanObject(key -> record(index, ownKeyDuplication(key)), insideBook);
+            scanObject(key -> markBook(index, ownKeyDuplication(key)), insideBook);
         } else {
             scanValue(insideBook);
         }
@@ -96,7 +96,7 @@ final class DuplicateKeyScan {
         return key.equals(EXCHANGE_FIELD) ? KeyDuplication.EXCHANGE_KEY : KeyDuplication.INSIDE_BOOK;
     }
 
-    private void record(int index, KeyDuplication duplication) {
+    private void markBook(int index, KeyDuplication duplication) {
         if (duplication == KeyDuplication.EXCHANGE_KEY) {
             duplicates.put(index, duplication);
         } else {

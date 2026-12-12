@@ -10,7 +10,7 @@ import com.example.obsi.io.DeviationMode;
 record CommandLine(String path, DeviationMode deviationMode) {
 
     private static final String OPTION_PREFIX = "-";
-    private static final Map<String, DeviationMode> RULE_OPTIONS = Map.of("--new-ped", DeviationMode.NEW_PED);
+    private static final Map<String, DeviationMode> MODE_OPTIONS = Map.of("--new-ped", DeviationMode.NEW_PED);
 
     static CommandLine parse(String[] args) {
         Optional<String> path = Optional.empty();
@@ -32,7 +32,7 @@ record CommandLine(String path, DeviationMode deviationMode) {
     }
 
     private static DeviationMode modeFor(String option) {
-        return Optional.ofNullable(RULE_OPTIONS.get(option))
+        return Optional.ofNullable(MODE_OPTIONS.get(option))
                 .orElseThrow(() -> invalid("unknown option " + option));
     }
 
