@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 
 class ObsiCalculationTest {
 
-    private static final DeviationScreen BASELINE = new BaselineDeviationScreen();
+    private static final DeviationScreen BASELINE = MedianDeviationScreen.baseline();
     private static final DeviationScreen SCREEN_THAT_MUST_NOT_RUN = books -> {
         throw new AssertionError("deviation screen called with " + books);
     };

@@ -11,7 +11,7 @@ import java.util.stream.Stream;
 
 public final class ObsiCalculation {
 
-    private static final DeviationScreen BASELINE_SCREEN = new BaselineDeviationScreen();
+    private static final DeviationScreen BASELINE_SCREEN = MedianDeviationScreen.baseline();
 
     public record CalculationResult(BigDecimal value, BigDecimal utilizedDepth, List<String> excludedExchanges) {
 
@@ -38,7 +38,7 @@ public final class ObsiCalculation {
     private static DeviationScreen screenFor(DeviationRule deviationRule) {
         return switch (deviationRule) {
             case DeviationRule.Baseline _ -> BASELINE_SCREEN;
-            case DeviationRule.NewPed newPed -> NewPedDeviationScreen.forRule(newPed);
+            case DeviationRule.NewPed newPed -> MedianDeviationScreen.forRule(newPed);
         };
     }
 
