@@ -29,9 +29,6 @@ final class ObsiCommand {
 
     private final BiFunction<BooksInput, DeviationRule, CalculationResult> calculation;
 
-    private record Request(ParsedInput input, DeviationRule deviationRule) {
-    }
-
     private record Outcome(int exitCode, String output) {
     }
 
@@ -52,21 +49,20 @@ final class ObsiCommand {
     }
 
     private Outcome outcome(String[] args) {
-        Request request;
+        ParsedInput input;
         try {
-            request = prepare(args);
+            input = prepare(args);
         } catch (ObsiException failure) {
             return failureWithoutTime(failure);
         } catch (RuntimeException unexpected) {
             return new Outcome(INTERNAL_ERROR, OutputFormatter.failureWithoutTime(INTERNAL_ERROR_REASON));
         }
-        return calculate(request);
+        return calculate(input);
     }
 
-    private static Request prepare(String[] args) {
+    private static ParsedInput prepare(String[] args) {
         var commandLine = CommandLine.parse(args);
-        var input = InputParser.parse(read(commandLine.path()));
-        return new Request(input, commandLine.deviationRule());
+        return InputParser.parse(read(commandLine.path()), commandLine.deviationMode());
     }
 
     private static String read(String path) {
@@ -79,10 +75,10 @@ final class ObsiCommand {
         }
     }
 
-    private Outcome calculate(Request request) {
-        var calculationTime = request.input().calculationTime();
+    private Outcome calculate(ParsedInput input) {
+        var calculationTime = input.calculationTime();
         try {
-            var result = calculation.apply(request.input().books(), request.deviationRule());
+            var result = calculation.apply(input.books(), input.deviationRule());
             return new Outcome(PUBLISHED, OutputFormatter.success(calculationTime, result));
         } catch (ObsiException failure) {
             if (failure.reason().isInputError()) {

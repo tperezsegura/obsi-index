@@ -2,15 +2,19 @@ package com.example.obsi;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.function.BiFunction;
 import java.util.function.ToIntBiFunction;
 
@@ -28,6 +32,15 @@ class ObsiCommandTest {
 
     private static final String SAMPLE = "data/sample-input.json";
     private static final String SAMPLE_TIME = "2026-10-27T12:00:00Z";
+    private static final String NEW_PED_FILE = "data/new-ped.json";
+    private static final String NEW_PED_FILE_UNDER_BASELINE = """
+            {"index":"OBSI","calculationTime":"2026-10-27T12:00:00Z","status":"published",\
+            "value":"100.28","metadata":{"utilizedDepth":"11","excludedExchanges":["Gamma","Delta"]}}
+            """;
+    private static final String NEW_PED_FILE_UNDER_NEW_PED = """
+            {"index":"OBSI","calculationTime":"2026-10-27T12:00:00Z","status":"published",\
+            "value":"100.31","metadata":{"utilizedDepth":"11","excludedExchanges":["Gamma","Delta","Theta"]}}
+            """;
 
     @TempDir
     Path directory;
@@ -85,7 +98,64 @@ class ObsiCommandTest {
             return ObsiCalculation.calculate(books, rule);
         };
         runWithCalculation(recording, SAMPLE);
-        assertEquals(List.of(DeviationRule.BASELINE), rules);
+        assertEquals(1, rules.size());
+        assertInstanceOf(DeviationRule.Baseline.class, rules.get(0));
+    }
+
+    // --new-ped
+
+    @Test
+    void newPedFileWithoutTheFlagIsPublishedUnderBaseline() {
+        var run = run(NEW_PED_FILE);
+        assertEquals(0, run.exitCode());
+        assertEquals(NEW_PED_FILE_UNDER_BASELINE, run.stdout());
+    }
+
+    @Test
+    void newPedFileWithTheFlagIsPublishedUnderNewPed() {
+        var run = run("--new-ped", NEW_PED_FILE);
+        assertEquals(0, run.exitCode());
+        assertEquals(NEW_PED_FILE_UNDER_NEW_PED, run.stdout());
+    }
+
+    @Test
+    void newPedFlagMayFollowThePath() {
+        var run = run(NEW_PED_FILE, "--new-ped");
+        assertEquals(0, run.exitCode());
+        assertEquals(NEW_PED_FILE_UNDER_NEW_PED, run.stdout());
+    }
+
+    @Test
+    void sampleUnderNewPedMatchesBaseline() {
+        var run = run("--new-ped", SAMPLE);
+        assertEquals(0, run.exitCode());
+        assertEquals("""
+                {"index":"OBSI","calculationTime":"2026-10-27T12:00:00Z","status":"published",\
+                "value":"100.23","metadata":{"utilizedDepth":"4","excludedExchanges":["Gamma","Delta"]}}
+                """, run.stdout());
+    }
+
+    @Test
+    void newPedOptionPassesTheSnapshotsRule() {
+        var rules = new ArrayList<DeviationRule>();
+        BiFunction<BooksInput, DeviationRule, ObsiCalculation.CalculationResult> recording = (books, rule) -> {
+            rules.add(rule);
+            return ObsiCalculation.calculate(books, rule);
+        };
+        runWithCalculation(recording, "--new-ped", NEW_PED_FILE);
+        var rule = assertInstanceOf(DeviationRule.NewPed.class, rules.get(0));
+        assertEquals(Instant.parse("2026-10-27T12:00:00Z"), rule.calculationTime());
+        assertEquals(List.of(Instant.parse("2026-10-24T12:00:00Z")), rule.unlockStartTimes());
+        assertEquals(Set.of("Iota"), rule.approvedPremiums().keySet());
+        assertEquals(0, new BigDecimal("0.02").compareTo(rule.approvedPremiums().get("Iota")));
+    }
+
+    @Test
+    void invalidNewPedInputFails() {
+        var path = write("{'calculationTime': '" + SAMPLE_TIME + "', 'approvedPremiums': {'Iota': '0.02'}, 'books': ["
+                + good("A") + "]}");
+        assertFailure(run("--new-ped", path), 2, null,
+                "invalid --new-ped input: approvedPremiums.Iota must be a number");
     }
 
     // command-line errors: stderr, exit 2, null time

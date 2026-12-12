@@ -6,8 +6,6 @@ import java.util.stream.Collectors;
 
 final class BaselineDeviationScreen implements DeviationScreen {
 
-    private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
-
     @Override
     public Result apply(List<Book> books) {
         if (books.isEmpty()) {
@@ -22,8 +20,7 @@ final class BaselineDeviationScreen implements DeviationScreen {
     }
 
     private static boolean deviatesTooFar(Book book, BigDecimal median) {
-        var deviationTimesHundred = book.mid().subtract(median).abs().multiply(HUNDRED);
-        return deviationTimesHundred.compareTo(ObsiParameters.PED_LIMIT_PERCENT.multiply(median)) > 0;
+        return Deviation.exceeds(book.mid(), median, ObsiParameters.PED_LIMIT_PERCENT);
     }
 
     static BigDecimal median(List<BigDecimal> values) {

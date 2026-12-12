@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
@@ -20,6 +21,8 @@ class ObsiCalculationTest {
     private static final DeviationScreen SCREEN_THAT_MUST_NOT_RUN = books -> {
         throw new AssertionError("deviation screen called with " + books);
     };
+    private static final String FOUR_PERCENT_ABOVE =
+            "{'exchange': 'C', 'bids': [[103.9, 0.1]], 'asks': [[104.1, 0.1]]}";
 
     @Test
     void sampleEndToEnd() throws Exception {
@@ -174,6 +177,28 @@ class ObsiCalculationTest {
         assertEquals(FailureReason.NO_BOOK_SURVIVES, failure.reason());
     }
 
+    // deviation rules
+
+    @Test
+    void newPedOnAWeekdayExcludesABookFourPercentAway() {
+        var weekday = new DeviationRule.NewPed(Instant.parse("2026-10-27T12:00:00Z"), List.of(), Map.of());
+        var result = calculate(weekday, good("A"), good("B"), FOUR_PERCENT_ABOVE);
+        assertEquals(List.of("C"), result.excludedExchanges());
+    }
+
+    @Test
+    void newPedOnASaturdayKeepsTheSameBook() {
+        var saturday = new DeviationRule.NewPed(Instant.parse("2026-10-31T12:00:00Z"), List.of(), Map.of());
+        var result = calculate(saturday, good("A"), good("B"), FOUR_PERCENT_ABOVE);
+        assertEquals(List.of(), result.excludedExchanges());
+    }
+
+    @Test
+    void baselineRuleKeepsTheSameBook() {
+        var result = calculate(new DeviationRule.Baseline(), good("A"), good("B"), FOUR_PERCENT_ABOVE);
+        assertEquals(List.of(), result.excludedExchanges());
+    }
+
     @Test
     void booksThatCrossAfterMergingAreUncrossedBeforeTheCurves() {
         var result = calculate(
@@ -198,6 +223,10 @@ class ObsiCalculationTest {
 
     private static ObsiCalculation.CalculationResult calculate(String... books) {
         return calculate(Map.of(), books);
+    }
+
+    private static ObsiCalculation.CalculationResult calculate(DeviationRule rule, String... books) {
+        return ObsiCalculation.calculate(books(books), rule);
     }
 
     private static ObsiCalculation.CalculationResult calculate(

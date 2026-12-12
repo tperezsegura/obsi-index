@@ -3,35 +3,35 @@ package com.example.obsi;
 import java.util.Map;
 import java.util.Optional;
 
-import com.example.obsi.calculation.DeviationRule;
 import com.example.obsi.calculation.FailureReason;
 import com.example.obsi.calculation.ObsiException;
+import com.example.obsi.io.DeviationMode;
 
-record CommandLine(String path, DeviationRule deviationRule) {
+record CommandLine(String path, DeviationMode deviationMode) {
 
     private static final String OPTION_PREFIX = "-";
-    private static final Map<String, DeviationRule> RULE_OPTIONS = Map.of();
+    private static final Map<String, DeviationMode> RULE_OPTIONS = Map.of("--new-ped", DeviationMode.NEW_PED);
 
     static CommandLine parse(String[] args) {
         Optional<String> path = Optional.empty();
-        var deviationRule = DeviationRule.BASELINE;
+        var deviationMode = DeviationMode.BASELINE;
         for (var arg : args) {
             if (isOption(arg)) {
-                deviationRule = ruleFor(arg);
+                deviationMode = modeFor(arg);
             } else if (path.isPresent()) {
                 throw invalid("unexpected argument " + arg);
             } else {
                 path = Optional.of(arg);
             }
         }
-        return new CommandLine(path.orElseThrow(() -> invalid("missing input path")), deviationRule);
+        return new CommandLine(path.orElseThrow(() -> invalid("missing input path")), deviationMode);
     }
 
     private static boolean isOption(String arg) {
         return arg.startsWith(OPTION_PREFIX) && arg.length() > OPTION_PREFIX.length();
     }
 
-    private static DeviationRule ruleFor(String option) {
+    private static DeviationMode modeFor(String option) {
         return Optional.ofNullable(RULE_OPTIONS.get(option))
                 .orElseThrow(() -> invalid("unknown option " + option));
     }

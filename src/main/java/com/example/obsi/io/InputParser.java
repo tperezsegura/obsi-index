@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.time.format.DateTimeParseException;
 
 import com.example.obsi.calculation.BooksInput;
+import com.example.obsi.calculation.DeviationRule;
 import com.example.obsi.calculation.FailureReason;
 import com.example.obsi.calculation.ObsiException;
 import tools.jackson.core.JacksonException;
@@ -13,18 +14,21 @@ public final class InputParser {
 
     private static final String CALCULATION_TIME_FIELD = "calculationTime";
     static final String BOOKS_FIELD = "books";
-    private static final String UTC_DESIGNATOR = "Z";
 
     private InputParser() {
     }
 
-    public static ParsedInput parse(String json) {
+    public static ParsedInput parse(String json, DeviationMode mode) {
         var input = requireObject(readTree(json));
         var duplicates = DuplicateKeyScan.scan(json);
         var calculationTime = requireString(input, CALCULATION_TIME_FIELD);
         var books = requireArray(input, BOOKS_FIELD);
-        requireUtcInstant(calculationTime);
-        return new ParsedInput(calculationTime, new BooksInput(books, duplicates));
+        var time = requireUtcInstant(calculationTime);
+        DeviationRule deviationRule = switch (mode) {
+            case BASELINE -> new DeviationRule.Baseline();
+            case NEW_PED -> NewPedFieldsParser.parse(input, time);
+        };
+        return new ParsedInput(calculationTime, new BooksInput(books, duplicates), deviationRule);
     }
 
     private static JsonNode readTree(String json) {
@@ -70,12 +74,9 @@ public final class InputParser {
         return new ObsiException(FailureReason.MALFORMED_INPUT, detail);
     }
 
-    private static void requireUtcInstant(String calculationTime) {
-        if (!calculationTime.endsWith(UTC_DESIGNATOR)) {
-            throw new ObsiException(FailureReason.INVALID_CALCULATION_TIME, calculationTime);
-        }
+    private static Instant requireUtcInstant(String calculationTime) {
         try {
-            Instant.parse(calculationTime);
+            return UtcInstants.parse(calculationTime);
         } catch (DateTimeParseException e) {
             throw new ObsiException(FailureReason.INVALID_CALCULATION_TIME, calculationTime, e);
         }
