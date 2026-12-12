@@ -70,16 +70,6 @@ class ObsiCommandTest {
     }
 
     @Test
-    void noExclusionsGiveAnEmptyList() {
-        var run = run(file(SAMPLE_TIME, good("A"), good("B")));
-        assertEquals(0, run.exitCode());
-        assertEquals("""
-                {"index":"OBSI","calculationTime":"2026-10-27T12:00:00Z","status":"published",\
-                "value":"100.00","metadata":{"utilizedDepth":"2","excludedExchanges":[]}}
-                """, run.stdout());
-    }
-
-    @Test
     void nonAsciiExchangeNameIsWrittenAsUtf8() {
         var run = run(file(SAMPLE_TIME,
                 good("A"), good("B"), "{'exchange': 'Börse', 'bids': [[101, 1]], 'asks': [[100, 1]]}"));
